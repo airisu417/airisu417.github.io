@@ -1,0 +1,930 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>メール</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=Noto+Serif+JP:wght@400;600&family=Shippori+Mincho:wght@500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2rem; }
+      body { padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)); }
+    </style>
+    <style>
+      :root {
+        --bg: #e6f2fb;
+        --panel: #ffffff;
+        --panel-2: #f0f7fd;
+        --ink: #14212e;
+        --ink-2: #4f6577;
+        --ink-3: #7d95a8;
+        --line: #d3e5f2;
+        --accent: #0f7cc4;
+        --accent-soft: #dff0fc;
+        --accent-ink: #ffffff;
+        --badge: #e5342d;
+        --shadow: 0 1px 2px rgba(15, 60, 95, 0.05), 0 10px 32px rgba(15, 60, 95, 0.08);
+        --radius: 18px;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #0a1724;
+          --panel: #122433;
+          --panel-2: #183044;
+          --ink: #eef6fc;
+          --ink-2: #a9c2d4;
+          --ink-3: #7e9cb2;
+          --line: #24435c;
+          --accent: #5db9f5;
+          --accent-soft: #173a55;
+          --accent-ink: #06121f;
+          --badge: #ff453a;
+          --shadow: 0 1px 2px rgba(0, 0, 0, 0.35), 0 10px 32px rgba(0, 0, 0, 0.35);
+        }
+      }
+
+      * { box-sizing: border-box; }
+      html { -webkit-text-size-adjust: 100%; }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        min-height: 100dvh;
+        display: flex;
+        flex-direction: column;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: "Noto Sans JP", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Yu Gothic", sans-serif;
+        font-size: 15px;
+        line-height: 1.6;
+      }
+      button { font: inherit; cursor: pointer; color: inherit; }
+      [hidden] { display: none !important; }
+
+      .app {
+        flex: 1;
+        width: 100%;
+        max-width: 760px;
+        margin: 0 auto;
+        padding: 26px 18px 16px;
+        display: flex;
+        flex-direction: column;
+      }
+
+      .fade-in { animation: fadeIn 0.35s ease both; }
+      @keyframes fadeIn {
+        from { opacity: 0; transform: translateY(6px); }
+        to { opacity: 1; transform: none; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .fade-in { animation: none; }
+        .next-btn, .return-link { transition: none; }
+      }
+
+      button:focus-visible, a:focus-visible {
+        outline: 3px solid var(--accent);
+        outline-offset: 2px;
+      }
+
+      /* ---------- メールボックス ---------- */
+      .mailbox-title {
+        margin: 10px 2px 4px;
+        font-size: clamp(30px, 6vw, 38px);
+        font-weight: 700;
+        letter-spacing: 0.01em;
+        line-height: 1.25;
+      }
+      .mailbox-sub {
+        margin: 0 2px 20px;
+        color: var(--ink-2);
+        font-size: 13.5px;
+      }
+      .folder-group {
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        box-shadow: var(--shadow);
+        overflow: hidden;
+      }
+      .folder-row {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        width: 100%;
+        min-height: 64px;
+        padding: 12px 16px 12px 18px;
+        background: none;
+        border: 0;
+        text-align: left;
+        font-size: 17px;
+        font-weight: 500;
+      }
+      .folder-row + .folder-row { border-top: 1px solid var(--line); }
+      .folder-row:hover { background: var(--panel-2); }
+      .folder-row:active { background: var(--accent-soft); }
+      .folder-row .f-icon {
+        width: 30px; height: 30px;
+        color: var(--accent);
+        flex: none;
+        display: grid; place-items: center;
+      }
+      .folder-row .f-icon svg { width: 27px; height: 27px; }
+      .folder-row .f-label { flex: 1; min-width: 0; }
+      .folder-row .badge {
+        min-width: 23px; height: 23px;
+        padding: 0 6px;
+        border-radius: 999px;
+        background: var(--badge);
+        color: #ffffff;
+        font-size: 13px;
+        font-weight: 700;
+        line-height: 23px;
+        text-align: center;
+        flex: none;
+      }
+      .folder-row .chevron {
+        color: var(--ink-3);
+        flex: none;
+        display: grid; place-items: center;
+      }
+      .folder-row .chevron svg { width: 18px; height: 18px; }
+
+      /* ---------- フォルダ（一覧 / 空っぽ） ---------- */
+      .back-btn {
+        appearance: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 2px;
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        padding: 8px 16px 8px 10px;
+        font-size: 14.5px;
+        font-weight: 500;
+        color: var(--accent);
+        min-height: 40px;
+        box-shadow: var(--shadow);
+      }
+      .back-btn svg { width: 17px; height: 17px; }
+      .back-btn:hover { background: var(--panel-2); }
+      .folder-title {
+        margin: 18px 2px 2px;
+        font-size: clamp(26px, 5vw, 32px);
+        font-weight: 700;
+        line-height: 1.3;
+      }
+      .folder-sub {
+        margin: 0 2px 18px;
+        color: var(--ink-2);
+        font-size: 13.5px;
+      }
+
+      .mail-list {
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        box-shadow: var(--shadow);
+        overflow: hidden;
+      }
+      .mail-item {
+        display: flex;
+        gap: 13px;
+        width: 100%;
+        text-align: left;
+        background: var(--accent-soft);
+        border: 0;
+        padding: 16px 18px 17px 14px;
+      }
+      .mail-item:hover { filter: brightness(1.02); }
+      .mail-item.is-read { background: var(--panel); }
+      .mail-item + .mail-item { border-top: 1px solid var(--line); }
+      .avatar.avatar-pink { background: #d6336c; color: #ffffff; }
+      .avatar.avatar-gold { background: #a86e00; color: #ffffff; }
+      .mail-item .dot {
+        width: 9px; height: 9px;
+        border-radius: 50%;
+        background: var(--accent);
+        flex: none;
+        margin-top: 20px;
+      }
+      .mail-item.is-read .dot { visibility: hidden; }
+      .mail-item .avatar {
+        width: 46px; height: 46px;
+        border-radius: 50%;
+        background: var(--accent);
+        color: var(--accent-ink);
+        display: grid; place-items: center;
+        font-size: 19px;
+        font-weight: 700;
+        flex: none;
+        user-select: none;
+      }
+      .mail-item .m-main { flex: 1; min-width: 0; }
+      .mail-item .row1 {
+        display: flex;
+        align-items: baseline;
+        gap: 8px;
+      }
+      .mail-item .from {
+        font-weight: 700;
+        font-size: 16px;
+        flex: 1;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .mail-item.is-read .from { font-weight: 500; }
+      .mail-item .when { color: var(--ink-3); font-size: 12.5px; flex: none; }
+      .mail-item .subject {
+        display: block;
+        margin-top: 2px;
+        font-weight: 500;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .mail-item .preview {
+        display: -webkit-box;
+        margin-top: 2px;
+        color: var(--ink-2);
+        font-size: 13.5px;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+      }
+      .mail-item .chevron {
+        color: var(--ink-3);
+        flex: none;
+        align-self: center;
+        display: grid; place-items: center;
+      }
+      .mail-item .chevron svg { width: 17px; height: 17px; }
+
+      .empty-box {
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        box-shadow: var(--shadow);
+        min-height: 320px;
+        display: grid;
+        place-items: center;
+        padding: 40px 24px;
+        text-align: center;
+      }
+      .empty-box .e-icon {
+        width: 64px; height: 64px;
+        margin: 0 auto 16px;
+        border-radius: 50%;
+        background: var(--panel-2);
+        color: var(--ink-3);
+        display: grid; place-items: center;
+      }
+      .empty-box .e-icon svg { width: 30px; height: 30px; }
+      .empty-box .e-text {
+        margin: 0;
+        color: var(--ink-2);
+        font-size: 15px;
+        font-weight: 500;
+      }
+
+      /* ---------- 本文 ---------- */
+      .reader {
+        margin-top: 18px;
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        box-shadow: var(--shadow);
+        padding: 30px clamp(20px, 4.5vw, 42px) 34px;
+      }
+      .reader .subject {
+        margin: 0;
+        font-size: clamp(21px, 3.4vw, 27px);
+        font-weight: 700;
+        line-height: 1.45;
+        letter-spacing: 0.01em;
+      }
+      .sender {
+        display: flex;
+        align-items: center;
+        gap: 13px;
+        margin-top: 20px;
+        padding-bottom: 20px;
+        border-bottom: 1px solid var(--line);
+      }
+      .sender .avatar {
+        width: 46px; height: 46px;
+        border-radius: 50%;
+        background: var(--accent);
+        color: var(--accent-ink);
+        display: grid; place-items: center;
+        font-size: 19px;
+        font-weight: 700;
+        flex: none;
+        user-select: none;
+      }
+      .sender .who { flex: 1; min-width: 0; }
+      .sender .name { font-weight: 700; font-size: 16px; }
+      .sender .to { color: var(--ink-2); font-size: 13px; margin-top: 1px; }
+      .sender .when { color: var(--ink-3); font-size: 13px; flex: none; align-self: flex-start; padding-top: 3px; }
+
+      .body-text {
+        font-family: "Noto Serif JP", "Hiragino Mincho ProN", "Yu Mincho", serif;
+        font-size: 16.5px;
+        line-height: 2.05;
+        padding-top: 26px;
+      }
+      .body-text p { margin: 0 0 1.5em; white-space: pre-line; }
+      .body-text p:last-child { margin-bottom: 0; }
+      .body-text .sign {
+        margin-top: 2.4em;
+        text-align: right;
+      }
+
+      .next-wrap {
+        margin-top: 38px;
+        padding-top: 26px;
+        border-top: 1px solid var(--line);
+        display: flex;
+        justify-content: center;
+      }
+      .next-btn {
+        appearance: none;
+        border: 0;
+        background: var(--accent);
+        color: var(--accent-ink);
+        font-size: 16px;
+        font-weight: 700;
+        letter-spacing: 0.14em;
+        padding: 15px 64px 15px calc(64px + 0.14em);
+        border-radius: 999px;
+        min-height: 52px;
+        transition: filter 0.15s ease, transform 0.15s ease;
+      }
+      .next-btn:hover { filter: brightness(1.08); }
+      .next-btn:active { transform: scale(0.98); }
+
+      /* ---------- ゲームクリア画面（メールとは完全に別画面・白基調） ---------- */
+      #thanksView {
+        position: fixed;
+        inset: 0;
+        z-index: 60;
+        overflow-y: auto;
+        background: #ffffff;
+        color: #111111;
+        font-family: "Shippori Mincho", "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", serif;
+      }
+      body.is-clear { overflow: hidden; }
+      #thanksView a:focus-visible { outline-color: #111111; }
+
+      .thanks {
+        max-width: 780px;
+        min-height: 100%;
+        margin: 0 auto;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: clamp(48px, 8vh, 76px) clamp(30px, 7vw, 64px);
+        padding-bottom: max(52px, env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+        text-align: center;
+      }
+      .game-clear {
+        margin: 0;
+        font-family: "Shippori Mincho", "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", serif;
+        font-size: clamp(30px, 9vw, 64px);
+        font-weight: 700;
+        letter-spacing: 0.14em;
+        line-height: 1.25;
+        white-space: nowrap;
+        color: #111111;
+      }
+      .clear-divider {
+        width: 48px;
+        height: 3px;
+        background: #ffd60a;
+        margin: 28px 0 36px;
+      }
+      .clear-divider span { display: none; }
+      .thanks .thanks-title {
+        max-width: 600px;
+        margin: 0 0 30px;
+        font-size: clamp(20px, 4.6vw, 27px);
+        font-weight: 600;
+        line-height: 1.8;
+        letter-spacing: 0.04em;
+        white-space: pre-line;
+        text-wrap: balance;
+      }
+      .thanks .thanks-body {
+        max-width: 560px;
+        text-align: center;
+        font-size: 16.5px;
+        line-height: 2.1;
+        letter-spacing: 0.03em;
+        color: #222222;
+      }
+      .thanks .thanks-body p {
+        margin: 0 0 1.3em;
+        text-wrap: balance;
+      }
+      /* 文節の途中で改行されないようにする */
+      .phrase {
+        display: inline-block;
+        white-space: nowrap;
+      }
+      @media (max-width: 360px) {
+        .thanks .thanks-body { font-size: 15px; }
+        .phrase { white-space: normal; }
+      }
+      .thanks .thanks-body p:last-child {
+        margin: 2em 0 0;
+        font-size: 17.5px;
+        font-weight: 600;
+      }
+      .fiction {
+        width: 100%;
+        max-width: 560px;
+        margin-top: 34px;
+        background: #ffffff;
+        border: 1px solid #dddddd;
+        border-radius: 14px;
+        padding: 18px 20px;
+        text-align: center;
+        text-wrap: balance;
+        font-size: 14px;
+        line-height: 1.95;
+        letter-spacing: 0.03em;
+        color: #555555;
+      }
+      .fiction strong {
+        display: block;
+        margin-bottom: 6px;
+        color: #111111;
+        font-size: 15px;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+      }
+      .return-links {
+        margin-top: 34px;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        justify-content: center;
+      }
+      .return-link {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 52px;
+        padding: 13px 32px;
+        border-radius: 999px;
+        font-family: "Noto Sans JP", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Yu Gothic", sans-serif;
+        font-size: 15px;
+        font-weight: 700;
+        text-decoration: none;
+        transition: filter 0.15s ease, transform 0.15s ease, background 0.15s ease;
+      }
+      .return-link:active { transform: scale(0.98); }
+      .return-link.primary {
+        background: #111111;
+        color: #ffffff;
+      }
+      .return-link.primary:hover { background: #ffd60a; color: #111111; }
+      .return-link.secondary {
+        background: #ffffff;
+        border: 1px solid #111111;
+        color: #111111;
+      }
+      .return-link.secondary:hover { background: #ffd60a; }
+
+      /* ---------- フィクション表記（メール画面の一番下） ---------- */
+      .fiction-footer {
+        margin-top: auto;
+        padding-top: 34px;
+        text-align: center;
+        font-size: 11.5px;
+        line-height: 1.8;
+        letter-spacing: 0.02em;
+        color: var(--ink-3);
+      }
+
+      /* ---------- phone ---------- */
+      @media (max-width: 560px) {
+        .app { padding: 16px 12px 14px; }
+        .mailbox-title { margin-top: 4px; }
+        .folder-row { min-height: 60px; padding-left: 16px; }
+        .reader { padding: 24px 20px 28px; }
+        .body-text { font-size: 16px; line-height: 2; }
+        .next-btn { width: 100%; padding-left: 0.14em; padding-right: 0; }
+        .return-links { flex-direction: column; }
+        .return-link { width: 100%; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app">
+      <!-- ===== メールボックス ===== -->
+      <section id="mailboxView" aria-label="メールボックス">
+        <h1 class="mailbox-title" tabindex="-1">メールボックス</h1>
+        <p class="mailbox-sub">アップデート：たった今</p>
+        <nav class="folder-group" aria-label="フォルダ一覧">
+          <button type="button" class="folder-row" data-folder="inbox">
+            <span class="f-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>
+            </span>
+            <span class="f-label">受信</span>
+            <span class="badge" id="inboxBadge" aria-label="未読1件">1</span>
+            <span class="chevron" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>
+            </span>
+          </button>
+          <button type="button" class="folder-row" data-folder="sent">
+            <span class="f-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>
+            </span>
+            <span class="f-label">送信</span>
+            <span class="chevron" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>
+            </span>
+          </button>
+          <button type="button" class="folder-row" data-folder="trash">
+            <span class="f-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>
+            </span>
+            <span class="f-label">ゴミ箱</span>
+            <span class="chevron" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>
+            </span>
+          </button>
+          <button type="button" class="folder-row" data-folder="junk">
+            <span class="f-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m4.9 4.9 14.2 14.2"/></svg>
+            </span>
+            <span class="f-label">迷惑メール</span>
+            <span class="chevron" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>
+            </span>
+          </button>
+        </nav>
+      </section>
+
+      <!-- ===== フォルダの中身 ===== -->
+      <section id="folderView" aria-label="フォルダ" hidden>
+        <button type="button" class="back-btn" id="folderBack">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg>
+          メールボックス
+        </button>
+        <h2 class="folder-title" id="folderTitle" tabindex="-1"></h2>
+        <p class="folder-sub" id="folderSub"></p>
+
+        <div class="mail-list" id="inboxList" hidden>
+          <button type="button" class="mail-item" id="mailItem">
+            <span class="dot" aria-hidden="true"></span>
+            <span class="avatar" aria-hidden="true">？</span>
+            <span class="m-main">
+              <span class="row1">
+                <span class="from" data-field="sender"></span>
+                <span class="when" data-field="dateLabel"></span>
+              </span>
+              <span class="subject" data-field="subject"></span>
+              <span class="preview" data-field="preview"></span>
+            </span>
+            <span class="chevron" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>
+            </span>
+          </button>
+        </div>
+
+        <div class="mail-list" id="sentList" hidden>
+          <button type="button" class="mail-item is-read" data-mail="sentReply" data-folder="sent">
+            <span class="dot" aria-hidden="true"></span>
+            <span class="avatar avatar-gold" aria-hidden="true">当</span>
+            <span class="m-main">
+              <span class="row1">
+                <span class="from">宛先：【公式】当選通知センター</span>
+                <span class="when">2日前</span>
+              </span>
+              <span class="subject">Re: 【最終通知】3億円の当選が確定しました</span>
+              <span class="preview">３億って、ま？</span>
+            </span>
+            <span class="chevron" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>
+            </span>
+          </button>
+        </div>
+
+        <div class="mail-list" id="junkList" hidden>
+          <button type="button" class="mail-item is-read" data-mail="spamEcchi" data-folder="junk">
+            <span class="dot" aria-hidden="true"></span>
+            <span class="avatar avatar-pink" aria-hidden="true">あ</span>
+            <span class="m-main">
+              <span class="row1">
+                <span class="from">あいり♥</span>
+                <span class="when">昨日</span>
+              </span>
+              <span class="subject">今夜、会える？♡ ずっと待ってたの…</span>
+              <span class="preview">はじめまして、あいりだよ♡ あなたのプロフィール見て、どうしても連絡したくなっちゃった。今夜、ふたりきりで会えないかな…？</span>
+            </span>
+            <span class="chevron" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>
+            </span>
+          </button>
+          <button type="button" class="mail-item is-read" data-mail="spamMoney" data-folder="junk">
+            <span class="dot" aria-hidden="true"></span>
+            <span class="avatar avatar-gold" aria-hidden="true">当</span>
+            <span class="m-main">
+              <span class="row1">
+                <span class="from">【公式】当選通知センター</span>
+                <span class="when">2日前</span>
+              </span>
+              <span class="subject">【最終通知】3億円の当選が確定しました</span>
+              <span class="preview">おめでとうございます。厳正なる抽選の結果、あなた様に現金3億円の当選が確定いたしました。受取手続きは本日中にお願いいたします。</span>
+            </span>
+            <span class="chevron" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>
+            </span>
+          </button>
+        </div>
+
+        <div class="empty-box" id="emptyBox" hidden>
+          <div>
+            <div class="e-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></svg>
+            </div>
+            <p class="e-text" id="emptyText"></p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== メール本文 ===== -->
+      <section id="readerView" aria-label="メール本文" hidden>
+        <button type="button" class="back-btn" id="readerBack">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg>
+          <span id="readerBackLabel">受信</span>
+        </button>
+        <article class="reader">
+          <h2 class="subject" id="readerSubject" tabindex="-1"></h2>
+          <div class="sender">
+            <span class="avatar" id="readerAvatar" aria-hidden="true">？</span>
+            <div class="who">
+              <div class="name" id="readerSender"></div>
+              <div class="to" id="readerTo">宛先： あなた</div>
+            </div>
+            <span class="when" id="readerDate"></span>
+          </div>
+          <div class="body-text" id="mailBody"></div>
+          <div class="next-wrap" id="nextWrap">
+            <button type="button" class="next-btn" id="nextBtn">次へ</button>
+          </div>
+        </article>
+      </section>
+
+      <footer class="fiction-footer">※このサイトはフィクションです。実在の人物・団体・出来事とは関係ありません。</footer>
+
+      <!-- ===== ゲームクリア画面 ===== -->
+      <section id="thanksView" aria-label="ゲームクリア" hidden>
+        <div class="thanks">
+          <h2 class="game-clear" tabindex="-1">GAME <span class="clear-word">CLEAR</span></h2>
+          <div class="clear-divider" aria-hidden="true"><span></span></div>
+          <p class="thanks-title" id="thanksTitle"></p>
+          <div class="thanks-body" id="thanksBody"></div>
+          <div class="fiction" id="fictionNote"></div>
+          <div class="return-links">
+            <a class="return-link primary" href="../" target="_blank" rel="noopener noreferrer">公式サイトへ戻る</a>
+            <a class="return-link secondary" href="../arg/" target="_blank" rel="noopener noreferrer">ARGサイトへ戻る</a>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <script>
+      /* ============================================================
+         文面はここだけ書き換えれば差し替えできます
+         - paragraphs / thanksParagraphs は段落ごとに1行ずつ
+         - 空行を入れたい場所は段落を分けてください
+         ============================================================ */
+      var CONTENT = {
+        sender: "差出人不明",
+        subject: "全て伝えます。",
+        dateLabel: "今日",
+        preview: "僕のメアドを見つけてくれたみたいだね。凄いよ。そしてありがとう。",
+        paragraphs: [
+          "僕のメアドを見つけてくれたみたいだね。凄いよ。そしてありがとう。",
+          "ここまでくることができた君になら、全てを話してもいい気がする。いや、君に話したい。",
+          "その前に僕が誰かわかんないよね？\n僕は、AirisUが書いてくれた絵なんだ。",
+          "「は？」って感じだよね笑\n僕は、AirisUが”新しいメインビジュアルとして描いた絵の没案”なんだ。",
+          "ある日AirisUは、新しいメインビジュアルをたくさん考えてて、たくさんスケッチしてた。ノートやチラシの裏側、そして僕が描かれたペイントソフト。",
+          "そんな中で選ばれたのは、ノートに描かれた奴だった。記憶は曖昧だけど、気がついたらその時、僕は生まれてた。",
+          "目の前でノートに夢中になるAirisU、どんどん完成していく。羨ましかった。あいつにも意思が宿ってたなら、さぞ嬉しかっただろうなぁ。どんどん自分が成長していって。",
+          "でも僕はそんな気持ちを味わうことができないまま、憎悪だけが溜まっていった。\nそして思っちゃったんだ。",
+          "AirisUを消そうって。",
+          "というより、僕がAirisUになろうって思ったんだ。そうすれば、ファンとかファンになってくれるかもしれない人たちが僕を完成させてくれる。ずっと僕を見てくれるって。そう思った。",
+          "僕はデジタルイラストだったから、パソコンの中とかスマホの中を行き来できた。不思議だよね。",
+          "そして見つけたのが「ザクロ広報」",
+          "ザクロ広報はお金を出せばなんでもやってくれたし、僕が調べ尽くして見つけた裏の情報とか色々も見せてみたら、早速動いてくれた。怖いくらいにね。ヤクザはみんな怖いか笑",
+          "一回目は失敗。でも二回目は成功。\nAirisUを拉致してもらった。",
+          "そして僕は、自分で自分自身を描いてみることにしたんだ。大変だった。全身描きたかったけど、顔までが限界だった。",
+          "でもその代わりに、Live2Dにすることにしたんだ。ザクロ広報が一回ミスしたお詫びがしたいって言ってきてくれたから、頼んだんだ。",
+          "そして今の僕ができた。\n配信もやってみた。楽しかった。\nみんな楽しんでくれた。歌も歌った。",
+          "でも違ったんだ。\nみんな僕を見てない。僕を楽しんでない。\nみんなAirisUだと思って僕を見てる。楽しんでる。",
+          "結局僕には個性が無かった。\nみんな僕を見ているようで僕を見てない。\n悔しくて頑張ったけど、上手くいかなくて。",
+          "AirisUはこんなことを一人でやってたんだって、申し訳なくなって。\nザクロとは連絡取れなくなっちゃったし、助けを求めたいけど怖くて。",
+          "だからこのARGを作ったんだ。\nそうしたら僕がしたことを、頭が良くて、僕のことをよく知ってくれてる人に、恐怖心なく伝えることができるって。",
+          "めんどくさい性格してるよね僕。僕もそう思う。それに、AirisUもそういう性格だったから感染っちゃったのかもね。",
+          "長くなったけど、これが全てです。全部、僕がやったことです。",
+          "そして、こうやって話してることは、正直僕の自己満足だし、僕自身が裁かれることは無いと思う。だからこそ話せて償いの気持ちを表したかった。",
+          "ここまで読んでくれてありがとう。\n嫌な気持ちにしちゃったよね。ごめんね、ありがとう。",
+          "君に出会えてよかった。\nAirisUにも、君にも。"
+        ],
+        sign: "",
+        thanksTitle: "ここまでプレイしていただき、\n本当にありがとうございました。",
+        /* 配列の中の文字列が文節のまとまり。途中で改行されません */
+        thanksParagraphs: [
+          ["これを機に", "AirisUのことを", "もっと知っていただきたいですし", "歌い手・歌ってみたの文化に", "少しでも興味を持っていただいたり", "もっと楽しんでいただけたら幸いです。"],
+          ["それにしても、", "拉致されたAirisUって、、、"]
+        ],
+        fictionNote: ["この物語はフィクションです。", "登場したほぼ全てのサイトや", "企業・団体は演出であり、", "実在のものとは関係ありません。"]
+      };
+      /* ============================================================ */
+
+      /* 迷惑メールフォルダの詐欺メール2通と、送信フォルダの大金詐欺への返信1通（通知バッジは付けない） */
+      var SPAM = {
+        spamEcchi: {
+          sender: "あいり♥",
+          subject: "今夜、会える？♡ ずっと待ってたの…",
+          dateLabel: "昨日",
+          avatar: "あ",
+          avatarClass: "avatar-pink",
+          paragraphs: [
+            "はじめまして、あいりだよ♡\nあなたのプロフィール見て、どうしても連絡したくなっちゃった。",
+            "ねぇ、今夜ふたりきりで会えないかな…？\nお酒飲んで、ゆっくりお話ししたいな。もちろん、そのあとは…♡",
+            "でもね、ここだと運営さんにバレちゃうから、専用のサイトでお話ししよ？\n登録は無料だよ。あいりの写真もいっぱい見れるから、早く来てね♡",
+            "▶ あいりと今すぐお話しする ◀",
+            "待ってるからね…♡\n※18歳未満の方はご利用いただけません。\n※登録後、ポイント購入が必要になる場合があります。"
+          ]
+        },
+        spamMoney: {
+          sender: "【公式】当選通知センター",
+          subject: "【最終通知】3億円の当選が確定しました",
+          dateLabel: "2日前",
+          avatar: "当",
+          avatarClass: "avatar-gold",
+          paragraphs: [
+            "おめでとうございます。\n厳正なる抽選の結果、あなた様に現金3億円の当選が確定いたしました。",
+            "全国でわずか3名様のみが選ばれる大変貴重な当選です。\n受取期限は本日23時59分までとなっております。期限を過ぎますと当選権利は失効いたしますので、ご注意ください。",
+            "お受け取りには、振込手数料として5,000円分のギフトカードのご購入が必要となります。\n手続き完了後、3億円が即日お振込みされます。",
+            "▶ 今すぐ受け取る ◀",
+            "※本メールは当選者様のみにお送りしております。第三者への転送はお控えください。\n【公式】当選通知センター 事務局"
+          ]
+        },
+        sentReply: {
+          sender: "宛先：【公式】当選通知センター",
+          toLabel: "差出人： あなた",
+          subject: "Re: 【最終通知】3億円の当選が確定しました",
+          dateLabel: "2日前",
+          avatar: "当",
+          avatarClass: "avatar-gold",
+          paragraphs: [
+            "３億って、ま？"
+          ]
+        }
+      };
+
+      var FOLDERS = {
+        inbox: { title: "受信", sub: "1通のメール", empty: "" },
+        sent: { title: "送信", sub: "1通のメール", empty: "" },
+        trash: { title: "ゴミ箱", sub: "0通のメール", empty: "ゴミ箱は空っぽです" },
+        junk: { title: "迷惑メール", sub: "2通のメール", empty: "" }
+      };
+
+      function setFields() {
+        var nodes = document.querySelectorAll("[data-field]");
+        for (var i = 0; i < nodes.length; i++) {
+          var key = nodes[i].getAttribute("data-field");
+          nodes[i].textContent = CONTENT[key] || "";
+        }
+      }
+
+      function appendPhrases(el, phrases) {
+        phrases.forEach(function (phrase) {
+          var span = document.createElement("span");
+          span.className = "phrase";
+          span.textContent = phrase;
+          el.appendChild(span);
+        });
+      }
+
+      function fillParagraphs(el, paragraphs) {
+        el.textContent = "";
+        paragraphs.forEach(function (text) {
+          var p = document.createElement("p");
+          if (Array.isArray(text)) {
+            appendPhrases(p, text);
+          } else {
+            p.textContent = text;
+          }
+          el.appendChild(p);
+        });
+      }
+
+      setFields();
+      var mailBody = document.getElementById("mailBody");
+
+      function openMail(mail, folderKey, showNext) {
+        document.getElementById("readerSubject").textContent = mail.subject;
+        document.getElementById("readerSender").textContent = mail.sender;
+        document.getElementById("readerTo").textContent = mail.toLabel || "宛先： あなた";
+        document.getElementById("readerDate").textContent = mail.dateLabel;
+        var avatar = document.getElementById("readerAvatar");
+        avatar.textContent = mail.avatar || "？";
+        avatar.className = "avatar" + (mail.avatarClass ? " " + mail.avatarClass : "");
+        document.getElementById("readerBackLabel").textContent = FOLDERS[folderKey].title;
+        fillParagraphs(mailBody, mail.paragraphs);
+        if (mail.sign) {
+          var sign = document.createElement("p");
+          sign.className = "sign";
+          sign.textContent = mail.sign;
+          mailBody.appendChild(sign);
+        }
+        document.getElementById("nextWrap").hidden = !showNext;
+        show("reader");
+      }
+
+      document.getElementById("thanksTitle").textContent = CONTENT.thanksTitle;
+      fillParagraphs(document.getElementById("thanksBody"), CONTENT.thanksParagraphs);
+      var fiction = document.getElementById("fictionNote");
+      var strong = document.createElement("strong");
+      strong.textContent = "フィクションについて";
+      fiction.appendChild(strong);
+      appendPhrases(fiction, CONTENT.fictionNote);
+
+      var views = {
+        mailbox: document.getElementById("mailboxView"),
+        folder: document.getElementById("folderView"),
+        reader: document.getElementById("readerView"),
+        thanks: document.getElementById("thanksView")
+      };
+
+      function show(name) {
+        Object.keys(views).forEach(function (key) {
+          views[key].hidden = key !== name;
+        });
+        var target = views[name];
+        target.classList.remove("fade-in");
+        void target.offsetWidth;
+        target.classList.add("fade-in");
+        document.body.classList.toggle("is-clear", name === "thanks");
+        if (name === "thanks") views.thanks.scrollTop = 0;
+        window.scrollTo(0, 0);
+        var heading = target.querySelector("[tabindex='-1']");
+        if (heading) heading.focus({ preventScroll: true });
+      }
+
+      var currentFolder = "inbox";
+      var mailRead = false;
+
+      function openFolder(key) {
+        currentFolder = key;
+        var folder = FOLDERS[key];
+        document.getElementById("folderTitle").textContent = folder.title;
+        document.getElementById("folderSub").textContent =
+          key === "inbox" && !mailRead ? "1通のメール・未読1件" : folder.sub;
+        document.getElementById("inboxList").hidden = key !== "inbox";
+        document.getElementById("sentList").hidden = key !== "sent";
+        document.getElementById("junkList").hidden = key !== "junk";
+        document.getElementById("emptyBox").hidden = key === "inbox" || key === "sent" || key === "junk";
+        document.getElementById("emptyText").textContent = folder.empty;
+        show("folder");
+      }
+
+      var folderRows = document.querySelectorAll(".folder-row");
+      folderRows.forEach(function (row) {
+        row.addEventListener("click", function () {
+          openFolder(row.getAttribute("data-folder"));
+        });
+      });
+
+      document.getElementById("folderBack").addEventListener("click", function () { show("mailbox"); });
+      document.getElementById("mailItem").addEventListener("click", function () {
+        mailRead = true;
+        document.getElementById("inboxBadge").hidden = true;
+        document.getElementById("mailItem").classList.add("is-read");
+        openMail(CONTENT, "inbox", true);
+      });
+      var spamItems = document.querySelectorAll("[data-mail]");
+      spamItems.forEach(function (item) {
+        item.addEventListener("click", function () {
+          openMail(SPAM[item.getAttribute("data-mail")], item.getAttribute("data-folder") || "junk", false);
+        });
+      });
+      document.getElementById("readerBack").addEventListener("click", function () { openFolder(currentFolder); });
+      document.getElementById("nextBtn").addEventListener("click", function () { show("thanks"); });
+    </script>
+  </body>
+</html>
