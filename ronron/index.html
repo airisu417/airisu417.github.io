@@ -726,6 +726,21 @@
 
     <script>
       (function () {
+        // 別ページ・別サイトへのリンクは新しいタブで開く（ページ内リンクはそのまま）
+        document.querySelectorAll("a[href]").forEach(function (link) {
+          var href = link.getAttribute("href") || "";
+          if (
+            href.charAt(0) === "#" ||
+            href.indexOf("javascript:") === 0 ||
+            href.indexOf("mailto:") === 0 ||
+            href.indexOf("tel:") === 0
+          ) {
+            return;
+          }
+          link.setAttribute("target", "_blank");
+          link.setAttribute("rel", "noopener noreferrer");
+        });
+
         // お品書きの分類切り替え
         var buttons = document.querySelectorAll(".menu-tabs button");
         var cats = document.querySelectorAll(".menu-cat");
