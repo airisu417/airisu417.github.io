@@ -270,23 +270,6 @@ footer{border-top:1px solid var(--line);position:relative}
 }
 </style>
 <!-- ===== モールス装飾（画面サイドの縦列のみ）ここまで ===== -->
-<!-- ===== 到着ポップアップ ここから =====
-     公式HPの「助けて」から来た時だけ、画面中央に広告のような
-     ウィンドウでメッセージを出す（判定はページ末尾の script 参照）。
-     直接開いた時は出さない。
-     外すときは、この style ブロックと body 内の #arrival-popup と
-     ページ末尾の script ブロック（同じ見出しコメント付き）を消すだけ。 -->
-<style id="arrival-popup-style">
-.arrival-overlay{position:fixed;inset:0;z-index:200;background:rgba(43,32,58,.45);display:flex;align-items:center;justify-content:center;padding:24px;padding-bottom:max(24px,env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
-.arrival-overlay[hidden]{display:none}
-.arrival-window{width:min(480px,100%);background:#fff;border:1px solid #cfc6b6;box-shadow:0 18px 48px rgba(43,32,58,.28);text-align:center}
-.arrival-message{font-family:"Zen Old Mincho",serif;font-size:19px;letter-spacing:.05em;line-height:2.1;color:#000;margin:0;padding:44px 36px 36px}
-.arrival-close{display:block;width:100%;min-height:56px;border:0;border-top:1px solid #cfc6b6;background:var(--paper);color:#000;font-family:"Noto Sans JP",sans-serif;font-size:15px;letter-spacing:.3em;padding-left:.3em;cursor:pointer}
-.arrival-close:hover{background:#efe8fa}
-.arrival-close:focus-visible{outline:2px solid #000;outline-offset:-2px}
-@media(max-width:640px){.arrival-message{font-size:17px;padding:36px 26px 30px}}
-</style>
-<!-- ===== 到着ポップアップ ここまで ===== -->
 </head>
 <body>
 <header class="bar" id="topbar">
@@ -449,14 +432,6 @@ footer{border-top:1px solid var(--line);position:relative}
 <button class="cipher-lightbox-close" id="cipher-lightbox-close" type="button" aria-label="閉じる">×</button>
 </div>
 </div>
-<!-- ===== 到着ポップアップ ここから ===== -->
-<div class="arrival-overlay" id="arrival-popup" hidden>
-<div class="arrival-window" role="dialog" aria-modal="true" aria-label="メッセージ">
-<p class="arrival-message">見つけてくれてありがとう。気になることがあったら、画面の上の検索バーでワード検索してみてね。</p>
-<button class="arrival-close" id="arrival-close" type="button">閉じる</button>
-</div>
-</div>
-<!-- ===== 到着ポップアップ ここまで ===== -->
 <script>
 (function(){
 /* ===== 検索ワードと結果の一覧 =====
@@ -908,58 +883,5 @@ if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fitMorse);
 })();
 </script>
 <!-- ===== モールス装飾（画面サイドの縦列のみ）ここまで ===== -->
-<!-- ===== 到着ポップアップ ここから =====
-     公式HPの「助けて」から来た時だけ中央のウィンドウを表示する。
-     公式HPの「助けて」リンクは ?from=tasukete#tasukete でここへ来る。
-     以前はクエリの from=tasukete か、ハッシュが from=tasukete の形の
-     時しか認めていなかったため、遷移の途中でクエリが落ちて
-     #tasukete だけが残ると、助けて経由でも表示されなかった。
-     今はクエリ・#tasukete・#from=tasukete のどれが残っていても
-     助けて経由として認め、念のため公式HPから遷移してきた形跡
-     （document.referrer に公式HPのslugがある場合）でも認める。
-     目印が何もない直接アクセスでは出さない。
-     外すときは、この script ブロックと head 内の同じ見出しコメント付き
-     style ブロックと body 内の #arrival-popup を消すだけ。 -->
-<script>
-(function(){
-var popup=document.getElementById('arrival-popup');
-var closeBtn=document.getElementById('arrival-close');
-if(!popup||!closeBtn)return;
-function hasTasuketeMarker(text){
-if(!text)return false;
-var s=String(text);
-try{s=decodeURIComponent(s);}catch(e){}
-return /(^|[^a-z])tasukete([^a-z]|$)/i.test(s);
-}
-function fromTasukete(){
-if(hasTasuketeMarker(location.search))return true;
-if(hasTasuketeMarker(location.hash))return true;
-/* 公式HPから来た形跡。公式HPのslugはARG版slugの頭と重なるので、
-   後ろに -arg が続く場合（ARG版自身からの遷移）は除く。
-   公式HPからARG版へのリンクは「助けて」だけなので、
-   公式HP経由＝助けて経由として扱う。 */
-var ref=document.referrer||'';
-if(hasTasuketeMarker(ref))return true;
-return /airisugong-shi-homupezi(?!-arg)/.test(ref);
-}
-function closePopup(){popup.hidden=true;}
-closeBtn.addEventListener('click',closePopup);
-popup.addEventListener('click',function(e){if(e.target===popup)closePopup();});
-document.addEventListener('keydown',function(e){if(e.key==='Escape')closePopup();});
-function maybeShow(){
-if(!popup.hidden)return;
-if(!fromTasukete())return;
-popup.hidden=false;
-try{closeBtn.focus({preventScroll:true});}catch(e){closeBtn.focus();}
-}
-/* 通常は読み込み直後に判定する。遷移の仕方によっては目印の
-   ハッシュが後から付いたり、戻る操作でページが復元されたり
-   することもあるので、その時にも判定し直す。 */
-maybeShow();
-window.addEventListener('hashchange',maybeShow);
-window.addEventListener('pageshow',maybeShow);
-})();
-</script>
-<!-- ===== 到着ポップアップ ここまで ===== -->
 </body>
 </html>
