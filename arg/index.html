@@ -453,7 +453,8 @@ footer{border-top:1px solid var(--line);position:relative}
    pendingUrl: true にすると、url が空っぽの間も urlLabel の
                ボタンの枠だけを表示する（押しても飛ばない）。
                url にアドレスを入れると、そのままリンクになる。
-   newTab: true ならリンクを新しいタブで開く（任意）
+   newTab: リンクは常に新しいタブで開くので、書かなくてもよい
+           （既存の項目に残っているものは、そのまま置いてよい）
    新しいワードを足すときは、{...}, の形を1件コピーして増やす。
 */
 var SEARCH_ENTRIES=[
@@ -476,12 +477,12 @@ var SEARCH_ENTRIES=[
    「広報」を思いついて検索しても、同じ場所へ飛べる。 */
 {word:'ザクロ広報',aliases:['ざくろ広報','有限会社ザクロ広報'],
  hint:'有限会社ザクロ広報のホームページが見つかりました。開きますか？',
- url:'../zakuro/',urlLabel:'有限会社ザクロ広報へ'},
+ url:'../zakuro/',urlLabel:'有限会社ザクロ広報へ',newTab:true},
 /* 「広報」→ 有限会社ザクロ広報のホームページへ。
    「ザクロ広報」とは別々に書き換えられるよう、分けている。 */
 {word:'広報',
  hint:'有限会社ザクロ広報のホームページが見つかりました。開きますか？',
- url:'../zakuro/',urlLabel:'有限会社ザクロ広報へ'},
+ url:'../zakuro/',urlLabel:'有限会社ザクロ広報へ',newTab:true},
 /* 「僕の方がいいに決まってる」→ YouTubeの動画へ。 */
 {word:'僕の方がいいに決まってる',
  hint:'YouTubeの動画が見つかりました。開きますか？',
@@ -525,7 +526,7 @@ var SEARCH_ENTRIES=[
 /* 完成したメールアドレス → メール画面風サイト（slug: meru）へ */
 {word:'bokuh@bokuda.417',
  hint:'メールが見つかりました。開きますか？',
- url:'../mail/',urlLabel:'メールを見る'}
+ url:'../mail/',urlLabel:'メールを見る',newTab:true}
 ];
 var NEWS=[
 /* 暗号画像（TOPとNEWSの一覧の先頭に、他のニュース項目と
@@ -774,8 +775,9 @@ if(entry.url){
 srLink.href=entry.url;
 srLink.textContent=entry.urlLabel||entry.url;
 srLink.removeAttribute('aria-disabled');
-if(entry.newTab){srLink.target='_blank';srLink.rel='noopener';}
-else{srLink.removeAttribute('target');srLink.removeAttribute('rel');}
+/* 飛び先は別のサイトなので、必ず新しいタブで開く。
+   元のタブを残して、行き来しながら調べられるようにするため */
+srLink.target='_blank';srLink.rel='noopener';
 srLink.hidden=false;
 }else if(entry.pendingUrl&&entry.urlLabel){
 /* URL未定の間は、飛び先のないボタンの枠だけを表示する */
